@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>xLSTM Car Price Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --surface-1: #ffffff;
+    --surface-2: #f0f2f5;
+    --border: #e3e6eb;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e8e8e8;
+    --axis: #b5b5b5;
+    --series-1: #257de0;   /* actual  */
+    --series-2: #f47230;   /* xLSTM prediction */
+    --accent: #257de0;
+    --accent-soft: #e7f0fc;
+    --good: #0a7d24;
+    --warn: #b35c00;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --surface-1: #191919;
+      --surface-2: #222326;
+      --border: #2d2f33;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2b2b2b;
+      --axis: #555;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --accent: #338ced;
+      --accent-soft: #1a2a3f;
+      --good: #3ccf5c;
+      --warn: #f0a050;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- Header ---------- */
+  header.hero {
+    background: linear-gradient(135deg, #0f1c2e 0%, #1b3b66 60%, #257de0 130%);
+    color: #fff;
+    padding: 48px 0 88px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 500;
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ccf5c; }
+  .badge.offline .dot { background: #f0a050; }
+  header h1 { font-size: clamp(28px, 4vw, 40px); margin: 14px 0 6px; line-height: 1.2; }
+  header p { margin: 0; max-width: 680px; opacity: .85; }
+
+  /* ---------- Stat tiles ---------- */
+  .stats {
+    display: grid; gap: 16px;
+    grid-template-columns: 2fr repeat(3, 1fr);
+    margin-top: -56px;
+  }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .tile .label { font-size: 13px; color: var(--text-secondary); }
+  .tile .value { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .tile.hero-tile { background: var(--surface-1); border-left: 4px solid var(--series-2); }
+  .tile.hero-tile .value { font-size: 36px; }
+
+  /* ---------- Sections / cards ---------- */
+  section { margin-top: 32px; }
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .section-title h2 { font-size: 20px; margin: 0; }
+  .section-title span { font-size: 13px; color: var(--text-secondary); }
+
+  .grid-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h3 { margin: 0; font-size: 16px; }
+  .panel .desc { margin: 2px 0 10px; font-size: 13px; color: var(--text-secondary); }
+
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { font-family: inherit; font-size: 12px; fill: var(--text-secondary); }
+  .chart .row-label { fill: var(--text-primary); font-size: 13px; }
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 5;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; box-shadow: var(--shadow);
+    white-space: nowrap; opacity: 0; transition: opacity .12s;
+  }
+  .tooltip b { font-weight: 600; }
+  .tooltip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+  details.table-view { margin-top: 10px; font-size: 13px; }
+  details.table-view summary { cursor: pointer; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; }
+
+  /* ---------- Car cards ---------- */
+  .cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .car {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .car:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+  .car .img {
+    aspect-ratio: 16 / 10; background: var(--surface-2);
+    display: grid; place-items: center; color: var(--text-secondary); font-size: 13px;
+  }
+  .car img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .car .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .car h4 { margin: 0; font-size: 16px; }
+  .car p { margin: 0; font-size: 13px; color: var(--text-secondary); flex: 1; }
+  .car .price { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .car .pred {
+    font-size: 12px; padding: 6px 10px; border-radius: 8px;
+    background: var(--surface-2); display: flex; justify-content: space-between; gap: 8px;
+  }
+  .car .pred .err.good { color: var(--good); }
+  .car .pred .err.warn { color: var(--warn); }
+  .car.forecast { border: 2px dashed var(--series-2); }
+  .car.forecast .img { background: linear-gradient(135deg, var(--surface-2), var(--accent-soft)); font-size: 48px; }
+
+  /* ---------- Pipeline ---------- */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: s; }
+  .step { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px;
+  }
+  .step h4 { margin: 8px 0 4px; font-size: 15px; }
+  .step p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+  code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+
+  .notice {
+    background: var(--surface-1); border: 1px solid var(--warn); color: var(--text-primary);
+    border-radius: 12px; padding: 14px 16px; font-size: 14px;
+  }
+  footer { margin: 48px 0 32px; font-size: 13px; color: var(--text-secondary); text-align: center; }
+  footer a { color: var(--accent); }
+
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .tile.hero-tile { grid-column: 1 / -1; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge" id="status-badge"><span class="dot"></span><span id="status-text">กำลังโหลดผลลัพธ์โมเดล…</span></span>
+    <h1>xLSTM Car Price Forecast</h1>
+    <p>ทำนายราคารถคันถัดไปจากลำดับราคารถใน <code style="background:rgba(255,255,255,.15);color:#fff">cars.json</code>
+       ด้วยโมเดล <b>xLSTM (Extended Long Short-Term Memory)</b> ซึ่งเป็น Recurrent Neural Network รุ่นใหม่ที่ใช้ exponential gating และ matrix memory</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats" id="stats">
+    <div class="tile hero-tile">
+      <div class="label">ราคาที่ทำนายสำหรับรถคันถัดไป</div>
+      <div class="value" id="stat-next">—</div>
+      <div class="sub" id="stat-next-sub">&nbsp;</div>
+    </div>
+    <div class="tile"><div class="label">MAPE (training)</div><div class="value" id="stat-mape">—</div><div class="sub">ค่าคลาดเคลื่อนเฉลี่ย</div></div>
+    <div class="tile"><div class="label">Final loss (MSE)</div><div class="value" id="stat-loss">—</div><div class="sub" id="stat-epochs">&nbsp;</div></div>
+    <div class="tile"><div class="label">Parameters</div><div class="value" id="stat-params">—</div><div class="sub" id="stat-time">&nbsp;</div></div>
+  </div>
+
+  <div id="notice-slot"></div>
+
+  <section>
+    <div class="section-title"><h2>ผลการทำนายของโมเดล</h2><span id="generated-at"></span></div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>ราคาจริงเทียบกับราคาที่ xLSTM ทำนาย</h3>
+        <p class="desc">แกนราคาเป็น log scale เพราะช่วงราคาต่างกันมาก (24k – 758k USD)</p>
+        <div class="legend">
+          <span><i style="background:var(--series-1)"></i>ราคาจริง</span>
+          <span><i style="border:2.5px solid var(--series-2);width:12px;height:12px"></i>xLSTM ทำนาย</span>
+        </div>
+        <div class="chart" id="chart-compare"></div>
+        <details class="table-view">
+          <summary>ดูเป็นตาราง</summary>
+          <table id="table-compare"></table>
+        </details>
+      </div>
+      <div class="panel">
+        <h3>Training loss</h3>
+        <p class="desc">ค่า MSE ระหว่างการเทรนแต่ละ epoch (log scale)</p>
+        <div class="chart" id="chart-loss"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>รถในชุดข้อมูล</h2><span>ข้อมูลจาก cars.json</span></div>
+    <div class="cars" id="cars"></div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>ขั้นตอนการทำงาน</h2></div>
+    <div class="steps">
+      <div class="step"><h4>โหลดข้อมูล</h4><p>อ่านชื่อและราคารถจาก <code>cars.json</code> แล้วแปลงราคาเป็นตัวเลข</p></div>
+      <div class="step"><h4>Normalize + Window</h4><p>สเกลราคาเป็น 0–1 แล้วตัดเป็นลำดับ: ราคา 2 คันก่อนหน้า → ราคาคันถัดไป</p></div>
+      <div class="step"><h4>เทรน xLSTM</h4><p>Linear → mLSTM block → Linear เทรนด้วย Adam + MSE loss</p></div>
+      <div class="step"><h4>ทำนาย + แสดงผล</h4><p>บันทึกผลลง <code>xlstm_results.json</code> แล้วหน้าเว็บนี้ fetch มาแสดง</p></div>
+    </div>
+  </section>
+
+  <footer>
+    Model: <a href="https://github.com/NX-AI/xlstm" target="_blank" rel="noopener">NX-AI/xlstm</a>
+    · Paper: <a href="https://arxiv.org/abs/2405.04517" target="_blank" rel="noopener">xLSTM: Extended Long Short-Term Memory (Beck et al., 2024)</a>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const usd = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const usdShort = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'k' : '$' + n;
+const parsePrice = (s) => parseFloat(String(s).replace(/[^\d.]/g, ''));
+const SVG = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function makeTooltip(container) {
+  const tip = document.createElement('div');
+  tip.className = 'tooltip';
+  container.appendChild(tip);
+  return {
+    show(html, x, y) {
+      tip.innerHTML = html;
+      tip.style.opacity = 1;
+      const w = tip.offsetWidth, cw = container.clientWidth;
+      tip.style.left = Math.min(Math.max(x - w / 2, 0), cw - w) + 'px';
+      tip.style.top = (y - tip.offsetHeight - 12) + 'px';
+    },
+    hide() { tip.style.opacity = 0; }
+  };
+}
+
+/* ---------- Chart 1: dot plot (actual vs predicted), log x ---------- */
+function drawCompare(result) {
+  const box = $('chart-compare');
+  box.innerHTML = '';
+  const rows = result.points.map(p => ({ name: p.name, actual: p.actual_usd, pred: p.predicted_usd }));
+  rows.push({ name: 'รถคันถัดไป (ทำนาย)', actual: null, pred: result.predicted_next_price_usd, forecast: true });
+
+  const width = box.clientWidth, rowH = 40;
+  const m = { top: 8, right: 16, bottom: 28, left: Math.min(150, width * 0.36) };
+  const height = m.top + m.bottom + rowH * rows.length;
+  const vals = rows.flatMap(r => [r.actual, r.pred]).filter(v => v > 0);
+  const lo = Math.log10(Math.min(...vals) * 0.8), hi = Math.log10(Math.max(...vals) * 1.25);
+  const x = v => m.left + (Math.log10(v) - lo) / (hi - lo) * (width - m.left - m.right);
+  const y = i => m.top + rowH * i + rowH / 2;
+
+  const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img',
+    'aria-label': 'Dot plot เปรียบเทียบราคาจริงและราคาที่ xLSTM ทำนาย' }, box);
+
+  // grid + ticks
+  const ticks = [1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7].filter(t => Math.log10(t) >= lo && Math.log10(t) <= hi);
+  ticks.forEach(t => {
+    el('line', { x1: x(t), x2: x(t), y1: m.top, y2: height - m.bottom, stroke: 'var(--grid)' }, svg);
+    el('text', { x: x(t), y: height - 8, 'text-anchor': 'middle' }, svg).textContent = usdShort(t);
+  });
+
+  const tip = makeTooltip(box);
+  rows.forEach((r, i) => {
+    const cy = y(i);
+    if (i % 2 === 0) el('rect', { x: 0, y: cy - rowH / 2, width, height: rowH, fill: 'var(--surface-2)', opacity: .5, rx: 6 }, svg);
+    const label = el('text', { x: 8, y: cy + 4, class: 'row-label' }, svg);
+    label.textContent = r.name;
+    if (r.forecast) label.setAttribute('font-weight', '600');
+
+    if (r.actual && r.pred) {
+      el('line', { x1: x(r.actual), x2: x(r.pred), y1: cy, y2: cy, stroke: 'var(--axis)', 'stroke-width': 2 }, svg);
+    }
+    const dots = [];
+    if (r.actual) dots.push({ v: r.actual, color: 'var(--series-1)', label: 'ราคาจริง' });
+    if (r.pred) dots.push({ v: r.pred, color: 'var(--series-2)', label: r.forecast ? 'ราคาที่ทำนาย' : 'xLSTM ทำนาย', ring: true });
+    dots.forEach(d => {
+      // ราคาจริง = จุดทึบ, ค่าทำนาย = วงแหวน (มองเห็นทั้งคู่แม้ค่าใกล้กันมาก)
+      if (d.ring) el('circle', { cx: x(d.v), cy, r: 8, fill: 'none', stroke: d.color, 'stroke-width': 2.5 }, svg);
+      else el('circle', { cx: x(d.v), cy, r: 5, fill: d.color, stroke: 'var(--surface-1)', 'stroke-width': 2 }, svg);
+      const hit = el('circle', { cx: x(d.v), cy, r: 14, fill: 'transparent', style: 'cursor:pointer' }, svg);
+      hit.addEventListener('mouseenter', () => {
+        let html = `<b>${esc(r.name)}</b><br><span class="sw" style="background:${d.color}"></span>${d.label}: <b>${usd(d.v)}</b>`;
+        if (r.actual && r.pred) html += `<br>คลาดเคลื่อน ${((r.pred - r.actual) / r.actual * 100).toFixed(2)}%`;
+        tip.show(html, x(d.v), cy);
+      });
+      hit.addEventListener('mouseleave', tip.hide);
+    });
+    if (r.forecast) {
+      el('text', { x: x(r.pred) - 12, y: cy + 4, 'text-anchor': 'end', fill: 'var(--text-primary)', 'font-weight': 600 }, svg)
+        .textContent = usdShort(r.pred);
+    }
+  });
+
+  // table view
+  $('table-compare').innerHTML = '<tr><th>รถ</th><th>ราคาจริง</th><th>xLSTM ทำนาย</th><th>คลาดเคลื่อน</th></tr>' +
+    rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.actual ? usd(r.actual) : '—'}</td><td>${r.pred ? usd(r.pred) : '—'}</td>
+      <td>${r.actual && r.pred ? ((r.pred - r.actual) / r.actual * 100).toFixed(2) + '%' : '—'}</td></tr>`).join('');
+}
+
+/* ---------- Chart 2: loss curve, log y, crosshair ---------- */
+function drawLoss(history) {
+  const box = $('chart-loss');
+  box.innerHTML = '';
+  const width = box.clientWidth, height = 260;
+  const m = { top: 12, right: 12, bottom: 28, left: 52 };
+  const data = history.map(h => ({ e: h.epoch, l: Math.max(h.loss, 1e-9) }));
+  const maxE = data[data.length - 1].e;
+  const lo = Math.floor(Math.log10(Math.min(...data.map(d => d.l))));
+  const hi = Math.ceil(Math.log10(Math.max(...data.map(d => d.l))));
+  const x = e => m.left + (e / maxE) * (width - m.left - m.right);
+  const y = l => m.top + (hi - Math.log10(l)) / (hi - lo || 1) * (height - m.top - m.bottom);
+
+  const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', 'aria-label': 'กราฟ training loss' }, box);
+  const step = Math.max(1, Math.ceil((hi - lo) / 5));
+  for (let p = lo; p <= hi; p += step) {
+    el('line', { x1: m.left, x2: width - m.right, y1: y(10 ** p), y2: y(10 ** p), stroke: 'var(--grid)' }, svg);
+    el('text', { x: m.left - 8, y: y(10 ** p) + 4, 'text-anchor': 'end' }, svg).textContent = `1e${p}`;
+  }
+  const xTicks = 5;
+  for (let i = 0; i <= xTicks; i++) {
+    const e = Math.round(maxE / xTicks * i);
+    el('text', { x: x(e), y: height - 8, 'text-anchor': 'middle' }, svg).textContent = e;
+  }
+  el('line', { x1: m.left, x2: width - m.right, y1: height - m.bottom, y2: height - m.bottom, stroke: 'var(--axis)' }, svg);
+
+  el('path', {
+    d: data.map((d, i) => `${i ? 'L' : 'M'}${x(d.e).toFixed(1)},${y(d.l).toFixed(1)}`).join(''),
+    fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }, svg);
+
+  // crosshair
+  const cross = el('line', { y1: m.top, y2: height - m.bottom, stroke: 'var(--axis)', 'stroke-dasharray': '3 3', opacity: 0 }, svg);
+  const dot = el('circle', { r: 5, fill: 'var(--series-1)', stroke: 'var(--surface-1)', 'stroke-width': 2, opacity: 0 }, svg);
+  const tip = makeTooltip(box);
+  const overlay = el('rect', { x: m.left, y: m.top, width: width - m.left - m.right, height: height - m.top - m.bottom, fill: 'transparent' }, svg);
+  overlay.addEventListener('mousemove', (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (width / rect.width);
+    const e = (px - m.left) / (width - m.left - m.right) * maxE;
+    const d = data.reduce((a, b) => Math.abs(b.e - e) < Math.abs(a.e - e) ? b : a);
+    cross.setAttribute('x1', x(d.e)); cross.setAttribute('x2', x(d.e)); cross.setAttribute('opacity', 1);
+    dot.setAttribute('cx', x(d.e)); dot.setAttribute('cy', y(d.l)); dot.setAttribute('opacity', 1);
+    tip.show(`Epoch <b>${d.e}</b><br>Loss <b>${d.l.toExponential(2)}</b>`, x(d.e) * rect.width / width, y(d.l) * rect.height / height);
+  });
+  overlay.addEventListener('mouseleave', () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); tip.hide(); });
+}
+
+/* ---------- Cards ---------- */
+function renderCars(cars, result) {
+  const byName = Object.fromEntries((result?.points || []).map(p => [p.name, p]));
+  const html = cars.map(car => {
+    const p = byName[car.name];
+    let pred = '<div class="pred"><span>xLSTM</span><span>ใช้เป็นข้อมูลเริ่มต้น (window)</span></div>';
+    if (p && p.predicted_usd != null) {
+      const cls = Math.abs(p.error_pct) <= 5 ? 'good' : 'warn';
+      pred = `<div class="pred"><span>xLSTM ทำนาย ${usd(p.predicted_usd)}</span>
+              <span class="err ${cls}">${p.error_pct > 0 ? '+' : ''}${p.error_pct}%</span></div>`;
+    } else if (!result) pred = '';
+    return `
+      <article class="car">
+        <div class="img"><img src="${esc(car.image)}" alt="${esc(car.name)}" loading="lazy"
+             onerror="this.parentElement.textContent='ไม่สามารถโหลดรูปภาพได้'"></div>
+        <div class="body">
+          <h4>${esc(car.name)}</h4>
+          <p>${esc(car.description)}</p>
+          <div class="price">${usd(parsePrice(car.price))}</div>
+          ${pred}
+        </div>
+      </article>`;
+  }).join('');
+
+  const forecast = result ? `
+      <article class="car forecast">
+        <div class="img">🔮</div>
+        <div class="body">
+          <h4>รถคันถัดไป</h4>
+          <p>ราคาที่ xLSTM คาดการณ์จากราคารถ ${result.config.window_size} คันล่าสุดในลำดับ</p>
+          <div class="price" style="color:var(--series-2)">${usd(result.predicted_next_price_usd)}</div>
+          <div class="pred"><span>Forecast</span><span>window = ${result.config.window_size}</span></div>
+        </div>
+      </article>` : '';
+  $('cars').innerHTML = html + forecast;
+}
+
+function renderStats(r) {
+  $('stat-next').textContent = usd(r.predicted_next_price_usd);
+  $('stat-next-sub').textContent = `จาก ${r.points.slice(-r.config.window_size).map(p => p.name).join(' → ')}`;
+  $('stat-mape').textContent = r.mape_pct + '%';
+  $('stat-loss').textContent = Number(r.final_training_loss).toExponential(2);
+  $('stat-epochs').textContent = `${r.config.epochs.toLocaleString()} epochs · lr ${r.config.learning_rate}`;
+  $('stat-params').textContent = r.parameters.toLocaleString();
+  $('stat-time').textContent = `เทรน ${r.training_seconds} วินาที · ${r.training_samples} samples`;
+  $('generated-at').textContent = 'อัปเดตล่าสุด ' + new Date(r.generated_at).toLocaleString('th-TH');
+  $('status-text').textContent = `${r.model} · โหลดผลลัพธ์สำเร็จ`;
+}
+
+async function main() {
+  const [carsRes, resultRes] = await Promise.allSettled([
+    fetch('cars.json').then(r => r.json()),
+    fetch('xlstm_results.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  ]);
+  const cars = carsRes.status === 'fulfilled' ? carsRes.value : [];
+  const result = resultRes.status === 'fulfilled' && resultRes.value.points ? resultRes.value : null;
+
+  if (!result) {
+    $('status-badge').classList.add('offline');
+    $('status-text').textContent = 'ยังไม่มีผลลัพธ์จากโมเดล';
+    $('notice-slot').innerHTML = `<section class="notice">⚠️ ไม่พบไฟล์ <code>xlstm_results.json</code> —
+      รัน <code>python xlstm_car_forecast.py</code> ก่อน แล้วเปิดหน้านี้ผ่าน <code>python -m http.server</code>
+      (การเปิดไฟล์ตรง ๆ แบบ file:// จะ fetch ข้อมูลไม่ได้)</section>`;
+  }
+  renderCars(cars, result);
+  if (!result) return;
+
+  renderStats(result);
+  const draw = () => { drawCompare(result); drawLoss(result.loss_history); };
+  draw();
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
+}
+main();
+</script>
+</body>
+</html>

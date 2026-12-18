@@ -1,0 +1,460 @@
+{
+  "model": "xLSTM (mLSTM block)",
+  "model_source": "https://github.com/NX-AI/xlstm",
+  "generated_at": "2026-12-18T10:09:17",
+  "config": {
+    "window_size": 2,
+    "embedding_dim": 16,
+    "num_heads": 2,
+    "num_blocks": 1,
+    "conv1d_kernel_size": 2,
+    "epochs": 1000,
+    "learning_rate": 0.01,
+    "seed": 42,
+    "log_every": 10
+  },
+  "parameters": 5013,
+  "training_samples": 3,
+  "training_seconds": 5.32,
+  "final_training_loss": 6.89e-06,
+  "mape_pct": 4.61,
+  "predicted_next_price_usd": 840017.97,
+  "points": [
+    {
+      "name": "Toyota Camry",
+      "actual_usd": 25000.0,
+      "predicted_usd": null,
+      "error_pct": null
+    },
+    {
+      "name": "Honda Accord",
+      "actual_usd": 24000.0,
+      "predicted_usd": null,
+      "error_pct": null
+    },
+    {
+      "name": "Ford F-150",
+      "actual_usd": 30000.0,
+      "predicted_usd": 27567.96,
+      "error_pct": -8.11
+    },
+    {
+      "name": "BMW 3 Series",
+      "actual_usd": 40000.0,
+      "predicted_usd": 42283.99,
+      "error_pct": 5.71
+    },
+    {
+      "name": "Porsche 911 GT3 RS",
+      "actual_usd": 758552.0,
+      "predicted_usd": 758425.44,
+      "error_pct": -0.02
+    }
+  ],
+  "loss_history": [
+    {
+      "epoch": 1,
+      "loss": 0.23078473
+    },
+    {
+      "epoch": 10,
+      "loss": 0.23079164
+    },
+    {
+      "epoch": 20,
+      "loss": 0.21469121
+    },
+    {
+      "epoch": 30,
+      "loss": 0.21651535
+    },
+    {
+      "epoch": 40,
+      "loss": 0.21369785
+    },
+    {
+      "epoch": 50,
+      "loss": 0.21309781
+    },
+    {
+      "epoch": 60,
+      "loss": 0.21195519
+    },
+    {
+      "epoch": 70,
+      "loss": 0.20989798
+    },
+    {
+      "epoch": 80,
+      "loss": 0.20474069
+    },
+    {
+      "epoch": 90,
+      "loss": 0.17980118
+    },
+    {
+      "epoch": 100,
+      "loss": 0.17623608
+    },
+    {
+      "epoch": 110,
+      "loss": 0.09885421
+    },
+    {
+      "epoch": 120,
+      "loss": 0.03175169
+    },
+    {
+      "epoch": 130,
+      "loss": 0.02799526
+    },
+    {
+      "epoch": 140,
+      "loss": 0.02167065
+    },
+    {
+      "epoch": 150,
+      "loss": 0.01860899
+    },
+    {
+      "epoch": 160,
+      "loss": 0.01717317
+    },
+    {
+      "epoch": 170,
+      "loss": 0.0149149
+    },
+    {
+      "epoch": 180,
+      "loss": 0.01346938
+    },
+    {
+      "epoch": 190,
+      "loss": 0.01200083
+    },
+    {
+      "epoch": 200,
+      "loss": 0.01058201
+    },
+    {
+      "epoch": 210,
+      "loss": 0.00913754
+    },
+    {
+      "epoch": 220,
+      "loss": 0.03394467
+    },
+    {
+      "epoch": 230,
+      "loss": 0.07579647
+    },
+    {
+      "epoch": 240,
+      "loss": 0.01855824
+    },
+    {
+      "epoch": 250,
+      "loss": 0.02100503
+    },
+    {
+      "epoch": 260,
+      "loss": 0.01312674
+    },
+    {
+      "epoch": 270,
+      "loss": 0.007799
+    },
+    {
+      "epoch": 280,
+      "loss": 0.00683195
+    },
+    {
+      "epoch": 290,
+      "loss": 0.0055788
+    },
+    {
+      "epoch": 300,
+      "loss": 0.00436795
+    },
+    {
+      "epoch": 310,
+      "loss": 0.00331372
+    },
+    {
+      "epoch": 320,
+      "loss": 0.00615312
+    },
+    {
+      "epoch": 330,
+      "loss": 0.03462121
+    },
+    {
+      "epoch": 340,
+      "loss": 0.02342209
+    },
+    {
+      "epoch": 350,
+      "loss": 0.01011164
+    },
+    {
+      "epoch": 360,
+      "loss": 0.00901105
+    },
+    {
+      "epoch": 370,
+      "loss": 0.00690185
+    },
+    {
+      "epoch": 380,
+      "loss": 0.00565024
+    },
+    {
+      "epoch": 390,
+      "loss": 0.00479222
+    },
+    {
+      "epoch": 400,
+      "loss": 0.00402024
+    },
+    {
+      "epoch": 410,
+      "loss": 0.00332004
+    },
+    {
+      "epoch": 420,
+      "loss": 0.00266999
+    },
+    {
+      "epoch": 430,
+      "loss": 0.00207725
+    },
+    {
+      "epoch": 440,
+      "loss": 0.00154831
+    },
+    {
+      "epoch": 450,
+      "loss": 0.00203925
+    },
+    {
+      "epoch": 460,
+      "loss": 0.00119544
+    },
+    {
+      "epoch": 470,
+      "loss": 0.00096016
+    },
+    {
+      "epoch": 480,
+      "loss": 0.00072242
+    },
+    {
+      "epoch": 490,
+      "loss": 0.00044202
+    },
+    {
+      "epoch": 500,
+      "loss": 0.00023796
+    },
+    {
+      "epoch": 510,
+      "loss": 0.00762464
+    },
+    {
+      "epoch": 520,
+      "loss": 0.00163325
+    },
+    {
+      "epoch": 530,
+      "loss": 0.00073276
+    },
+    {
+      "epoch": 540,
+      "loss": 0.00052268
+    },
+    {
+      "epoch": 550,
+      "loss": 0.00036355
+    },
+    {
+      "epoch": 560,
+      "loss": 0.00027321
+    },
+    {
+      "epoch": 570,
+      "loss": 0.00021119
+    },
+    {
+      "epoch": 580,
+      "loss": 0.0001622
+    },
+    {
+      "epoch": 590,
+      "loss": 0.00012729
+    },
+    {
+      "epoch": 600,
+      "loss": 0.00010132
+    },
+    {
+      "epoch": 610,
+      "loss": 8.245e-05
+    },
+    {
+      "epoch": 620,
+      "loss": 6.79e-05
+    },
+    {
+      "epoch": 630,
+      "loss": 5.673e-05
+    },
+    {
+      "epoch": 640,
+      "loss": 4.797e-05
+    },
+    {
+      "epoch": 650,
+      "loss": 4.101e-05
+    },
+    {
+      "epoch": 660,
+      "loss": 3.541e-05
+    },
+    {
+      "epoch": 670,
+      "loss": 3.085e-05
+    },
+    {
+      "epoch": 680,
+      "loss": 2.712e-05
+    },
+    {
+      "epoch": 690,
+      "loss": 2.403e-05
+    },
+    {
+      "epoch": 700,
+      "loss": 2.146e-05
+    },
+    {
+      "epoch": 710,
+      "loss": 1.93e-05
+    },
+    {
+      "epoch": 720,
+      "loss": 1.748e-05
+    },
+    {
+      "epoch": 730,
+      "loss": 1.593e-05
+    },
+    {
+      "epoch": 740,
+      "loss": 1.462e-05
+    },
+    {
+      "epoch": 750,
+      "loss": 1.349e-05
+    },
+    {
+      "epoch": 760,
+      "loss": 1.252e-05
+    },
+    {
+      "epoch": 770,
+      "loss": 1.169e-05
+    },
+    {
+      "epoch": 780,
+      "loss": 1.097e-05
+    },
+    {
+      "epoch": 790,
+      "loss": 1.035e-05
+    },
+    {
+      "epoch": 800,
+      "loss": 9.82e-06
+    },
+    {
+      "epoch": 810,
+      "loss": 9.35e-06
+    },
+    {
+      "epoch": 820,
+      "loss": 8.95e-06
+    },
+    {
+      "epoch": 830,
+      "loss": 8.6e-06
+    },
+    {
+      "epoch": 840,
+      "loss": 8.3e-06
+    },
+    {
+      "epoch": 850,
+      "loss": 8.04e-06
+    },
+    {
+      "epoch": 860,
+      "loss": 7.82e-06
+    },
+    {
+      "epoch": 870,
+      "loss": 7.63e-06
+    },
+    {
+      "epoch": 880,
+      "loss": 7.47e-06
+    },
+    {
+      "epoch": 890,
+      "loss": 7.34e-06
+    },
+    {
+      "epoch": 900,
+      "loss": 7.22e-06
+    },
+    {
+      "epoch": 910,
+      "loss": 7.13e-06
+    },
+    {
+      "epoch": 920,
+      "loss": 7.06e-06
+    },
+    {
+      "epoch": 930,
+      "loss": 7e-06
+    },
+    {
+      "epoch": 940,
+      "loss": 6.96e-06
+    },
+    {
+      "epoch": 950,
+      "loss": 6.93e-06
+    },
+    {
+      "epoch": 960,
+      "loss": 6.91e-06
+    },
+    {
+      "epoch": 970,
+      "loss": 6.9e-06
+    },
+    {
+      "epoch": 980,
+      "loss": 6.89e-06
+    },
+    {
+      "epoch": 990,
+      "loss": 6.89e-06
+    },
+    {
+      "epoch": 1000,
+      "loss": 6.89e-06
+    }
+  ]
+}
