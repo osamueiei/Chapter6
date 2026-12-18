@@ -129,13 +129,15 @@ xLSTM model  |  parameters: 5,013  |  training samples: 3
 
 การ์ดแสดงราคาที่ทำนาย, MAPE, loss และจำนวนพารามิเตอร์ ด้านล่างมีกราฟเปรียบเทียบราคาจริง (จุดทึบสีฟ้า) กับค่าที่ xLSTM ทำนาย (วงแหวนสีส้ม) และกราฟ Training loss ที่ลดลงตลอดการเทรน
 
-![Dashboard summary and charts](screenshots/charts.png)
+<img width="1917" height="1093" alt="Screenshot 2026-12-18 101435" src="https://github.com/user-attachments/assets/b5b3bae9-a423-42f0-8ea8-62482c263a12" />
+
 
 ### 3. หน้า Dashboard ทั้งหน้า
 
 การ์ดรถแต่ละคันแสดงราคาจริง ราคาที่โมเดลทำนาย และ % คลาดเคลื่อน ส่วนการ์ดเส้นประสีส้มคือผลพยากรณ์ราคารถคันถัดไป
 
-![Full dashboard](screenshots/dashboard.png)
+<img width="1917" height="1088" alt="Screenshot 2026-12-18 101450" src="https://github.com/user-attachments/assets/8a5e65b3-a37b-41f2-82d0-4c73167d0db5" />
+
 
 ## โครงสร้างไฟล์
 
@@ -149,6 +151,8 @@ Chapter6/
 ├── screenshots/            # รูปผลการทำงาน
 └── README.md
 ```
-#   C h a p t e r 6  
- #   C h a p t e r 6  
+#   C h a p t e r 6 
+ 
+ #   C h a p t e r 6 
+ 
  
